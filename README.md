@@ -1,59 +1,40 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Análisis académico
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Panel de evaluación diagnóstica desarrollado en Laravel 12. Presenta métricas, distribución de logros y un mapa de respuestas por grado, sección y curso.
 
-## About Laravel
+## Desarrollo local
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Requisitos de la aplicación: PHP 8.2 o superior, Composer y Node.js 20.19+ o 22.12+.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. Copia `.env.example` a `.env`. Para usar SQLite, crea el archivo vacío `database/database.sqlite`.
+2. Ejecuta `composer install`, `php artisan key:generate` y `php artisan migrate`.
+3. Ejecuta `npm ci` y `npm run build`.
+4. Inicia el servidor con `php artisan serve` y abre `http://localhost:8000`. Ejecuta `composer test` para correr las pruebas.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Docker Compose
 
-## Learning Laravel
+1. Copia `.env.example` a `.env` y agrega `DB_PASSWORD` con una contraseña local propia. Usa `DB_DATABASE=laravel` y `DB_USERNAME=laravel`, o deja que Compose aplique esos valores por defecto.
+2. Ejecuta `docker compose build`.
+3. Si `APP_KEY` está vacío, ejecuta `docker compose run --rm --no-deps app php artisan key:generate --show` y guarda el resultado como `APP_KEY` en `.env`.
+4. Ejecuta `docker compose run --rm app php artisan migrate` y luego `docker compose up -d`.
+5. Abre `http://localhost:8000`. MySQL está disponible desde el equipo local en el puerto 3307.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Compose lee `.env` al iniciar los contenedores. El archivo se excluye del contexto de construcción. MySQL aplica las variables de inicialización al crear un volumen nuevo. Si ya existe un volumen, usa sus credenciales actuales o cambia la contraseña de la cuenta en MySQL y actualiza `.env`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Acceso al panel y credenciales
 
-## Laravel Sponsors
+- `GET /` pasa por las capas web de Laravel y llega a `DashboardController`. La ruta es pública. El navegador recibe HTML y conjuntos de datos agregados. Los filtros se aplican en el navegador.
+- El proyecto conserva el guard `web` de Laravel, el modelo `User` y las tablas para usuarios, sesiones y restablecimiento de contraseñas. El panel carece de inicio de sesión y de emisión de tokens de acceso. Laravel puede mantener una sesión anónima y un token CSRF para la protección de formularios.
+- `APP_KEY` se usa para el cifrado de Laravel, incluidas las cookies. Guarda la clave y las credenciales de la base de datos en `.env` o en variables de entorno del servidor.
+- Para conectar los datos en vivo, configura `ANALYTICS_DB_HOST`, `ANALYTICS_DB_PORT`, `ANALYTICS_DB_DATABASE`, `ANALYTICS_DB_USERNAME` y `ANALYTICS_DB_PASSWORD`. La aplicación consulta las vistas `vw_indicador_item` y `vw_indicador_estudiante` con esa cuenta. Usa una cuenta de solo lectura con acceso a ambas vistas. Si la conexión falla, el panel muestra datos de respaldo donde están disponibles.
+- Configura un control de acceso en el despliegue antes de compartir por internet un panel conectado a datos académicos reales.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Estructura
 
-### Premium Partners
+- `routes/web.php` registra la ruta del panel.
+- `app/Http/Controllers/DashboardController.php` prepara la respuesta web.
+- `app/Support/` consulta y agrega los datos, y prepara los datos de respaldo.
+- `resources/views/` y `resources/js/` contienen la interfaz y el filtrado.
+- `tests/Feature/` verifica la ruta y la agregación de datos.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[Autenticación en Laravel 12](https://laravel.com/docs/12.x/authentication) · [Sesiones en Laravel 12](https://laravel.com/docs/12.x/session)
